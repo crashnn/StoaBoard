@@ -1,0 +1,8 @@
+.git
+**/node_modules
+static/dist
+.env
+**/.env
+server/.secret_key
+duman
+design
