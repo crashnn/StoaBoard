@@ -651,6 +651,45 @@ describe('MCP anahtarı — başlık ayrıştırma', () => {
   });
 });
 
+// ─── MCP anahtarının adresten çıkarılması (/mcp/k/<anahtar>) ───────────────
+//
+// 14 Aralık 2026: ChatGPT'nin bağlayıcı ekranı başlık ekleyemiyor. Anahtar
+// `app.js`teki bağlamayla `req.mcpYolAnahtari`na konuyor. Kilitlenen: başlık
+// önce gelir, alfabe dışı ya da boş değer null döner.
+describe('MCP anahtarı — adrese gömülü', () => {
+  const istek = (basliklar, yol) => ({
+    get: (ad) => basliklar[ad.toLowerCase()] ?? undefined,
+    ...(yol !== undefined ? { mcpYolAnahtari: yol } : {}),
+  });
+
+  test('yol anahtarı okunur', () => {
+    assert.equal(_bearerToken(istek({}, 'stoa_abcDEF123-_x')), 'stoa_abcDEF123-_x');
+  });
+
+  test('Authorization başlığı yol anahtarına üstün', () => {
+    assert.equal(_bearerToken(istek({ authorization: 'Bearer baslik1' }, 'stoa_yol12345')), 'baslik1');
+  });
+
+  test('X-Auth-Token yol anahtarına üstün', () => {
+    assert.equal(_bearerToken(istek({ 'x-auth-token': 'baslik2' }, 'stoa_yol12345')), 'baslik2');
+  });
+
+  for (const [ad, yol] of [
+    ['yol anahtarı yok', undefined],
+    ['boş', ''],
+    ['çok kısa', 'abc'],
+    ['boşluk içeriyor', 'stoa_abc def123'],
+    ['yüzde kodlu karakter', 'stoa_abc%20def'],
+    ['nokta/eğik çizgi', 'stoa_../etc1'],
+    ['dize değil', ['stoa_abcdef123']],
+    ['çok uzun', 'a'.repeat(201)],
+  ]) {
+    test(`reddedilir: ${ad}`, () => {
+      assert.equal(_bearerToken(istek({}, yol)), null);
+    });
+  }
+});
+
 // ─── Görev ataması alan üyeliği ister ──────────────────────────────────────
 //
 // Kusur (11 Eylül 2026): görev oluşturma ve atama değişikliği atanacak kişiyi

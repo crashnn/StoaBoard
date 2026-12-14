@@ -221,6 +221,15 @@ export function createApp() {
   // tarayıcıdan, oturum çereziyle çağrılıyor. Burası tek istisna — istek
   // kullanıcının Claude istemcisinden geliyor ve çerez taşımıyor. Ayrı yol,
   // ayrı kapı (requireMcpToken), karışmasın.
+  //
+  // Adrese gömülü anahtar: `/mcp/k/<anahtar>`. ChatGPT'nin bağlayıcı ekranı
+  // başlık ekleyemiyor. Anahtar yol parametresinden alınıp aynı yönlendiriciye
+  // veriliyor; kapı yine `requireMcpToken` (`lib/mcpAuth.js`, `yolAnahtari`).
+  // Yukarıdaki `/mcp` hız sınırı önek eşleşmesiyle buraya da uygulanıyor.
+  app.use('/mcp/k/:anahtar', (req, _res, next) => {
+    req.mcpYolAnahtari = req.params.anahtar;
+    next();
+  }, mcpRouter);
   app.use('/mcp', mcpRouter);
 
   // --- Vite build assets (hashed filenames → immutable cache) ---

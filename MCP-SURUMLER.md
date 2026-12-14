@@ -16,6 +16,22 @@ commit'te sürüm artırılır ve buraya yazılır.
 
 ---
 
+## 0.9.2 — 14 Aralık 2026 — adrese gömülü anahtar (ChatGPT)
+
+Araç yüzeyi değişmedi; kimliğin geldiği yer genişledi.
+
+- **`/mcp/k/<anahtar>`** artık `/mcp` ile aynı uç. ChatGPT'nin özel MCP
+  bağlayıcı ekranı yalnızca "OAuth" ya da "kimlik doğrulama yok" sunuyor,
+  başlık eklenemiyor. ChatGPT'de "Kimlik doğrulama yok" seçilip bu adres
+  yazılır.
+- Doğrulama değişmedi: aynı `requireMcpToken`, aynı anahtar tablosu, iptal ve
+  kotalar. Başlık da gelirse başlık kazanır. Anahtar alfabesi dışındaki yol
+  parçası reddedilir (`guvenlik.test.js`, "adrese gömülü").
+- **Bedel:** adres vekil kayıtlarına ve istemci ayarlarına yazılır. Bu yol
+  için ayrı bir anahtar üret, başka yerde kullanma. Ödünleşme GUVENLIK.md §6.
+
+---
+
 ## 0.9.1 — 19 Eylül 2026 — üç pürüz (kart #213)
 
 Araç yüzeyi değişmedi; metin ve denetim kaydı değişti.

@@ -110,7 +110,7 @@ export const mcpRouter = Router();
 // cevaplanamıyor. Yüzeyi değiştiren her commit'te bump et; `initialize`
 // yanıtındaki serverInfo.version dağıtım kanıtı olarak okunabilsin.
 // Sürüm geçmişi ve kırıcı değişiklikler: MCP-SURUMLER.md.
-const MCP_VERSION = '0.9.1';
+const MCP_VERSION = '0.9.2';
 
 // add_attachment'ın modele söylediği pratik tavan (MB). İki sınırın küçüğü:
 // dosya sınırı (lib/uploads.js) ve base64'ün %33 şişirdiği JSON gövde sınırı

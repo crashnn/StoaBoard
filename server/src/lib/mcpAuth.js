@@ -44,12 +44,35 @@ function bearerToken(req) {
   if (m) return m[1];
 
   const alt = (req.get?.('x-auth-token') || '').trim();
-  if (!alt) return null;
+  if (!alt) return yolAnahtari(req);
   const am = /^(?:Bearer\s+)?(\S+)$/i.exec(alt);
   if (!am) return null;
   // Yalnızca "Bearer" yazılmışsa ardında anahtar yok demektir; desen onu
   // anahtar sanıyordu. Testte yakalandı (guvenlik.test.js).
   return /^Bearer$/i.test(am[1]) ? null : am[1];
+}
+
+/**
+ * Adrese gömülü anahtar: `/mcp/k/<anahtar>` (14 Aralık 2026).
+ *
+ * ChatGPT'nin özel MCP bağlayıcı ekranı yalnızca "OAuth" ya da "kimlik
+ * doğrulama yok" sunuyor; başlık eklenecek bir alan yok. StoaBoard'da OAuth
+ * sunucusu olmadığı için anahtarı taşıyabilecek tek yer adresin kendisi.
+ *
+ * Bedeli bilinçli: adres, başlığın aksine vekil kayıtlarına ve istemcinin
+ * ayarlarına yazılır. Bu yüzden bu yol yalnızca ayrı, kolay iptal edilen bir
+ * anahtarla kullanılmalı (Ayarlar → Claude bağlantısı). Doğrulama başlık
+ * yollarıyla aynı yerden geçiyor (`lookupSlug` / `anahtarSahibiniBul`);
+ * yalnızca anahtarın kaynağı farklı.
+ *
+ * Başlıklar önce gelir: başlık da varsa o kazanır. Değer `app.js`teki
+ * `/mcp/k/:anahtar` bağlamasının koyduğu tek yol parçasıdır ve anahtar
+ * alfabesinin dışına taşarsa null — yokluk hâli burada da geçiş değil.
+ */
+function yolAnahtari(req) {
+  const ham = req.mcpYolAnahtari;
+  if (typeof ham !== 'string') return null;
+  return /^[A-Za-z0-9_-]{8,200}$/.test(ham) ? ham : null;
 }
 
 // Saf mantık; testten çağrılabilsin diye dışa açık. Kapının kendisi

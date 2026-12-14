@@ -245,6 +245,11 @@ Bilerek yapılmış, tartışmaya açık seçimler:
 - **Denetim kaydı isteği bekletmiyor.** Yazımı başarısız olursa kullanıcının
   işlemi bozulmuyor, sadece sunucu günlüğüne uyarı düşüyor. Bedeli: veritabanı
   sorunlarında kayıt kaybı olabilir. Kritik hâle gelirse yazma senkron yapılmalı.
+- **MCP anahtarı adreste taşınabiliyor (`/mcp/k/<anahtar>`, 14 Aralık 2026).**
+  ChatGPT'nin bağlayıcı ekranı başlık ekleyemediği için. Bedeli: anahtar vekil
+  kayıtlarına ve istemci ayarlarına düşer. Önlem: bu yol için ayrı, yalnızca o
+  istemcide kullanılan anahtar; sızarsa Ayarlar'dan tek tıkla iptal. Kalıcı
+  çözüm OAuth yetkilendirme sunucusu; gerekirse o yazılır.
 - **Süre kayıtları çalışma alanı içinde herkese açık.** Takım şeffaflığı için
   bilinçli. "Süreyi kim görebilir" sorusu açık bir tasarım kararı.
 - **Geçiş, süre ve denetim kayıtlarında yabancı anahtar yok.** Kayıtlar silinen
