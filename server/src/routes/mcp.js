@@ -60,6 +60,8 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { prisma } from '../db.js';
 import { asyncHandler } from '../lib/asyncHandler.js';
 import { requireMcpToken } from '../lib/mcpAuth.js';
+import { istemciAdi, initializeIstemciAdi } from '../lib/mcpToken.js';
+import { etiketiIstemcidenDoldur } from '../lib/mcpTokenStore.js';
 import { currentMember, memberPermissions } from '../lib/workspace.js';
 import { callSelf } from '../lib/selfApi.js';
 import { UPLOAD_MAX_BYTES } from '../lib/uploads.js';
@@ -110,7 +112,7 @@ export const mcpRouter = Router();
 // cevaplanamıyor. Yüzeyi değiştiren her commit'te bump et; `initialize`
 // yanıtındaki serverInfo.version dağıtım kanıtı olarak okunabilsin.
 // Sürüm geçmişi ve kırıcı değişiklikler: MCP-SURUMLER.md.
-const MCP_VERSION = '0.9.2';
+const MCP_VERSION = '0.9.3';
 
 // add_attachment'ın modele söylediği pratik tavan (MB). İki sınırın küçüğü:
 // dosya sınırı (lib/uploads.js) ve base64'ün %33 şişirdiği JSON gövde sınırı
@@ -1950,6 +1952,19 @@ mcpRouter.post(
       sorgu: req.query?.lang,
       acceptLanguage: req.get?.('accept-language'),
     });
+
+    // Etiketsiz anahtar, bağlanan istemcinin adını alır (ör. "ChatGPT").
+    // Yalnızca `initialize`da bakılıyor: bağlantı başına bir kez. Ortam
+    // değişkenindeki anahtarlarda `mcpTokenId` yok, onlara dokunulmuyor.
+    if (req.mcpTokenId) {
+      const clientInfoName = initializeIstemciAdi(req.body);
+      if (clientInfoName !== null) {
+        etiketiIstemcidenDoldur(
+          req.mcpTokenId,
+          istemciAdi({ clientInfoName, userAgent: req.get?.('user-agent') }),
+        );
+      }
+    }
 
     const server = buildMcpServer(req.mcpUser, dil, req);
     const transport = new StreamableHTTPServerTransport({

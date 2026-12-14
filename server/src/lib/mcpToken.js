@@ -162,13 +162,72 @@ export function yeniMcpAnahtari() {
 /**
  * Kullanıcının verdiği etiketi temizler: kırpılır, iç boşluk sıkıştırılır,
  * kontrol karakterleri atılır, 80 karakterle sınırlanır. Boş ya da metin
- * değilse `Claude` — etiketsiz anahtar listede ayırt edilemezdi.
+ * değilse boş dize: etiket ilk bağlantıda bağlanan istemcinin adıyla dolar
+ * (`istemciAdi`, `etiketiIstemcidenDoldur`). 14 Aralık 2026'ya kadar burada
+ * sabit `Claude` vardı; ChatGPT'ye verilen anahtar da "Claude" görünüyordu.
  */
 export function anahtarEtiketi(girdi) {
   const temiz = typeof girdi === 'string'
     ? girdi.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
     : '';
-  return temiz || 'Claude';
+  return temiz;
+}
+
+/**
+ * İstemcinin kendiliğinden yazılabilecek etiketleri. Boş dize yeni varsayılan;
+ * `Claude` eski varsayılan (kullanıcının mı yazdığı, varsayılan mı olduğu
+ * ayırt edilemiyor). Eski varsayılanın üzerine yalnızca FARKLI bir istemci
+ * yazar — böylece etiket en fazla bir kez değişir, gidip gelmez.
+ */
+export const OTOMATIK_ETIKET = '';
+export const ESKI_VARSAYILAN_ETIKET = 'Claude';
+
+/** Bilinen istemciler: MCP `clientInfo.name` ya da User-Agent içinde aranan desen → gösterilecek ad. */
+const BILINEN_ISTEMCILER = [
+  [/openai|chatgpt/i, 'ChatGPT'],
+  [/claude|anthropic/i, 'Claude'],
+  [/cursor/i, 'Cursor'],
+  [/windsurf|codeium/i, 'Windsurf'],
+  [/visual studio code|vscode|copilot/i, 'VS Code'],
+  [/gemini/i, 'Gemini'],
+];
+
+/**
+ * Bağlanan istemcinin listede görünecek adı; çıkarılamazsa `null`.
+ *
+ * Önce MCP `initialize` isteğinin `clientInfo.name` alanı, sonra User-Agent.
+ * Bilinen bir desene uyarsa düzgün ad; uymazsa `clientInfo.name`in temiz
+ * hâli (40 karakter). User-Agent ham olarak etiket yapılmıyor — tarayıcı ve
+ * kütüphane dizeleri listede anlamsız olurdu.
+ */
+export function istemciAdi({ clientInfoName, userAgent } = {}) {
+  const temizle = (s) => (typeof s === 'string'
+    ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
+    : '');
+  const ad = temizle(clientInfoName);
+  const ua = temizle(userAgent);
+  for (const kaynak of [ad, ua]) {
+    if (!kaynak) continue;
+    for (const [desen, gorunen] of BILINEN_ISTEMCILER) {
+      if (desen.test(kaynak)) return gorunen;
+    }
+  }
+  return ad ? ad.slice(0, 40) : null;
+}
+
+/**
+ * MCP isteğinin gövdesinden `initialize` çağrısının `clientInfo.name`i;
+ * yoksa `null`. Gövde tek ileti ya da toplu dizi olabilir.
+ */
+export function initializeIstemciAdi(govde) {
+  const iletiler = Array.isArray(govde) ? govde : [govde];
+  for (const m of iletiler) {
+    if (m && m.method === 'initialize') {
+      const ad = m.params?.clientInfo?.name;
+      return typeof ad === 'string' ? ad : null;
+    }
+  }
+  return null;
 }
 
 /**

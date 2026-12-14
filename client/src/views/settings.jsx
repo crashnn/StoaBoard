@@ -464,7 +464,12 @@ function JoinRequestsSection() {
   );
 }
 
-// ── Claude bağlantısı — kişinin kendi MCP anahtarları ────────────────────
+// ── Yapay zekâ bağlantısı (MCP) — kişinin kendi MCP anahtarları ──────────
+//
+// 14 Aralık 2026: bölüm "Claude bağlantısı"ydı. ChatGPT de bağlanabildiği
+// için (`/mcp/k/<anahtar>`) ad ve kurulum adımları istemciden bağımsız;
+// adımlar istemci sekmesiyle seçiliyor. Etiketsiz anahtar ilk bağlantıda
+// istemcinin adını alıyor (sunucu, `etiketiIstemcidenDoldur`).
 //
 // 13 Eylül 2026'ya kadar her anahtar Railway'de elle ekleniyordu. Bu bölüm
 // kişinin anahtarını kendisinin üretmesini, görmesini ve iptal etmesini
@@ -481,8 +486,10 @@ function ClaudeConnectionSection() {
   const [creating, setCreating] = React.useState(false);
   const [fresh, setFresh]       = React.useState(null);   // { token, label } — yalnızca bir kez
   const [confirmId, setConfirmId] = React.useState(null);
+  const [istemci, setIstemci]   = React.useState('claude'); // 'claude' | 'chatgpt'
 
   const mcpUrl = `${window.location.origin}/mcp`;
+  const chatgptUrl = (anahtar) => `${mcpUrl}/k/${anahtar}`;
 
   React.useEffect(() => {
     API.listMcpTokens()
@@ -529,19 +536,33 @@ function ClaudeConnectionSection() {
 
   const atLimit = tokens.length >= limit;
   const mono = { fontFamily: 'var(--font-mono)', fontSize: 12 };
-  const steps = [
+  const steps = istemci === 'chatgpt' ? [
+    _t('set_mcp_gpt_step1', 'ChatGPT ayarlarında “Özel MCP sunucusu ekle” penceresini aç'),
+    _t('set_mcp_gpt_step2', 'Bağlantı alanına: yukarıdaki adres + /k/ + anahtarın'),
+    _t('set_mcp_gpt_step3', 'Kimlik doğrulamada “Kimlik doğrulama yok” seç'),
+    _t('set_mcp_gpt_step4', '“Eklenti olarak oluştur” ile kaydet'),
+  ] : [
     _t('set_mcp_step1', 'Claude → Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle'),
     _t('set_mcp_step2', 'Adres alanına yukarıdaki bağlantıyı yapıştır'),
     _t('set_mcp_step3', 'Kimlik doğrulamada “No sign-in” seç'),
     _t('set_mcp_step4', 'İstek başlığı ekle: x-auth-token = anahtarın'),
     _t('set_mcp_step5', '“Add” ile kaydet; “Connect” düğmesine basma'),
   ];
+  const sekme = (id, ad) => (
+    <button
+      key={id}
+      className={`btn ${istemci === id ? 'btn-primary' : 'btn-ghost'}`}
+      style={{ fontSize: 12, padding: '3px 10px' }}
+      aria-pressed={istemci === id}
+      onClick={() => setIstemci(id)}
+    >{ad}</button>
+  );
 
   return (
     <div className="settings-section">
       <div>
-        <h3>{_t('set_mcp_title', 'Claude bağlantısı')}</h3>
-        <p className="desc">{_t('set_mcp_desc', 'Claude’un panoyu senin adına okuyup güncelleyebilmesi için kişisel anahtar. Anahtar senin izinlerinle çalışır; senin göremediğini göremez.')}</p>
+        <h3>{_t('set_mcp_title', 'Yapay zekâ bağlantısı (MCP)')}</h3>
+        <p className="desc">{_t('set_mcp_desc', 'Claude, ChatGPT gibi yapay zekâ asistanlarının panoyu senin adına okuyup güncelleyebilmesi için kişisel anahtar. Anahtar senin izinlerinle çalışır; senin göremediğini göremez.')}</p>
       </div>
       <div className="settings-card settings-panel" style={{ display: 'grid', gap: 16 }}>
 
@@ -556,23 +577,41 @@ function ClaudeConnectionSection() {
         </div>
 
         <div style={{ display: 'grid', gap: 6 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>{_t('set_mcp_steps_title', 'Claude’da kurulum')}</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>{_t('set_mcp_steps_title', 'Kurulum')}</div>
+            <div role="group" style={{ display: 'flex', gap: 4 }}>
+              {sekme('claude', 'Claude')}
+              {sekme('chatgpt', 'ChatGPT')}
+            </div>
+          </div>
           <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 4, fontSize: 13 }}>
             {steps.map((s, i) => <li key={i}>{s}</li>)}
           </ol>
-          <p style={{ margin: 0, fontSize: 12, color: 'var(--ink-muted)' }}>{_t('set_mcp_warn', 'Bağlayıcıyı “disconnect” edersen geri bağlanamaz; kaldırıp yeniden ekle. Parolanı değiştirdiğinde bütün anahtarların iptal edilir.')}</p>
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--ink-muted)' }}>
+            {istemci === 'chatgpt'
+              ? _t('set_mcp_gpt_warn', 'Anahtar adresin içinde durur; bu anahtarı yalnızca ChatGPT’de kullan. Parolanı değiştirdiğinde bütün anahtarların iptal edilir.')
+              : _t('set_mcp_warn', 'Bağlayıcıyı “disconnect” edersen geri bağlanamaz; kaldırıp yeniden ekle. Parolanı değiştirdiğinde bütün anahtarların iptal edilir.')}
+          </p>
         </div>
 
         {fresh && (
           <div role="status" style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 8, border: '1px solid var(--accent)', background: 'var(--accent-softer)' }}>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>{_t('set_mcp_new_title', 'Yeni anahtarın')} · {fresh.label}</div>
+            <div style={{ fontWeight: 600, fontSize: 13 }}>{_t('set_mcp_new_title', 'Yeni anahtarın')}{fresh.label ? ` · ${fresh.label}` : ''}</div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <code style={{ ...mono, padding: '6px 10px', borderRadius: 6, background: 'var(--bg)', border: '1px solid var(--line)', overflowWrap: 'anywhere', userSelect: 'all' }}>{fresh.token}</code>
               <button className="btn btn-primary" style={{ fontSize: 12, padding: '4px 12px' }} onClick={() => copy(fresh.token)}>
                 {_t('set_mcp_copy', 'Kopyala')}
               </button>
             </div>
-            <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{_t('set_mcp_new_warn', 'Bu anahtar bir daha gösterilmeyecek. Şimdi kopyala ve Claude’daki bağlayıcıya yapıştır.')}</div>
+            {istemci === 'chatgpt' && (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{_t('set_mcp_gpt_url', 'ChatGPT bağlantı adresi')}</span>
+                <button className="btn btn-ghost" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => copy(chatgptUrl(fresh.token))}>
+                  {_t('set_mcp_copy', 'Kopyala')}
+                </button>
+              </div>
+            )}
+            <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{_t('set_mcp_new_warn', 'Bu anahtar bir daha gösterilmeyecek. Şimdi kopyala ve bağlayıcıya yapıştır.')}</div>
             <div>
               <button className="btn btn-ghost" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => setFresh(null)}>
                 {_t('set_mcp_new_done', 'Kopyaladım, kapat')}
@@ -588,8 +627,8 @@ function ClaudeConnectionSection() {
             style={{ flex: '1 1 220px' }}
             maxLength={80}
             value={label}
-            placeholder={_t('set_mcp_label_ph', 'Anahtar adı, ör. İş bilgisayarı')}
-            aria-label={_t('set_mcp_label_ph', 'Anahtar adı, ör. İş bilgisayarı')}
+            placeholder={_t('set_mcp_label_ph', 'Anahtar adı (boş bırakırsan bağlanan uygulamanın adı)')}
+            aria-label={_t('set_mcp_label_ph', 'Anahtar adı (boş bırakırsan bağlanan uygulamanın adı)')}
             onChange={(e) => setLabel(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !atLimit) create(); }}
             disabled={atLimit}
@@ -611,7 +650,9 @@ function ClaudeConnectionSection() {
           ) : tokens.map((t, i) => (
             <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 0', borderTop: i === 0 ? '1px solid var(--line)' : 'none', borderBottom: '1px solid var(--line)' }}>
               <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                <div style={{ fontWeight: 500, fontSize: 13 }}>{t.label}</div>
+                <div style={{ fontWeight: 500, fontSize: 13, ...(t.label ? {} : { color: 'var(--ink-muted)', fontStyle: 'italic' }) }}>
+                  {t.label || _t('set_mcp_label_pending', 'Adsız — ilk bağlantıda uygulamanın adını alır')}
+                </div>
                 <div style={{ fontSize: 11, color: 'var(--ink-muted)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                   <span style={mono}>{t.prefix}…</span>
                   <span>{_t('set_mcp_created', 'Oluşturuldu')} {fmtDate(t.created_at)}</span>
@@ -1174,7 +1215,7 @@ function SettingsView({ tweaks, setTweak, onLogout, onWsLogoChange, onMembersCha
     { id: 'labels',         label: _t('set_labels','Etiketler'),             icon: 'tag' },
     { id: 'members',        label: _t('set_members','Üyeler'),               icon: 'users' },
     { id: 'notifications',  label: _t('set_notifications','Bildirimler'),    icon: 'bell' },
-    { id: 'claude',         label: _t('set_mcp_nav','Claude bağlantısı'),    icon: 'key' },
+    { id: 'claude',         label: _t('set_mcp_nav','Yapay zekâ bağlantısı'),    icon: 'key' },
     { id: 'shortcuts',      label: _t('set_shortcuts','Kısayollar'),         icon: 'cmd' },
     { id: 'language',       label: _t('set_language','Dil & Bölge'),         icon: 'languages' },
     { id: 'danger',         label: _t('set_danger','Tehlikeli Bölge'),       icon: 'alertTriangle', danger: true },
@@ -2117,7 +2158,7 @@ function SettingsView({ tweaks, setTweak, onLogout, onWsLogoChange, onMembersCha
         </div>
       </div>
 
-      {/* ── Claude connection ── */}
+      {/* ── AI connection (MCP) ── */}
       <div data-nav-id="claude"><ClaudeConnectionSection /></div>
 
       {/* ── Keyboard shortcuts ── */}

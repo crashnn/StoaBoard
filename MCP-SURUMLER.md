@@ -16,6 +16,21 @@ commit'te sürüm artırılır ve buraya yazılır.
 
 ---
 
+## 0.9.3 — 14 Aralık 2026 — istemciden bağımsız bağlantı
+
+Araç yüzeyi değişmedi.
+
+- **Anahtar etiketi istemciden geliyor.** Ad boş bırakılırsa etiket artık
+  sabit "Claude" değil; ilk `initialize`daki `clientInfo.name` (yoksa
+  User-Agent) ile dolar: ChatGPT, Claude, Cursor… (`istemciAdi`). Kullanıcının
+  yazdığı ad hiç ezilmez. Eski varsayılan "Claude" yalnızca FARKLI bir istemci
+  bağlanınca bir kez değişir.
+- Ayarlar ekranı "Claude bağlantısı" → **"Yapay zekâ bağlantısı (MCP)"**;
+  kurulum adımlarında Claude / ChatGPT sekmesi, yeni anahtar kutusunda
+  ChatGPT adresini (`/mcp/k/<anahtar>`) kopyalama düğmesi.
+
+---
+
 ## 0.9.2 — 14 Aralık 2026 — adrese gömülü anahtar (ChatGPT)
 
 Araç yüzeyi değişmedi; kimliğin geldiği yer genişledi.

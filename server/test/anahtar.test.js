@@ -30,6 +30,10 @@ import {
   hashToken,
   MIN_TOKEN_LENGTH,
   ANAHTAR_ONEKI,
+  istemciAdi,
+  initializeIstemciAdi,
+  OTOMATIK_ETIKET,
+  ESKI_VARSAYILAN_ETIKET,
 } from '../src/lib/mcpToken.js';
 import { yorumsuzDosya } from './yardimcilar.js';
 
@@ -90,11 +94,68 @@ describe('anahtarEtiketi — listede ayırt edilebilir, temiz', () => {
     assert.equal(anahtarEtiketi(kirli), 'Ev bilgisayarı');
   });
 
-  test('80 karakterle sınırlı; boş ya da metin değilse "Claude"', () => {
+  test('80 karakterle sınırlı; boş ya da metin değilse boş (istemciden dolacak)', () => {
     assert.equal(anahtarEtiketi('x'.repeat(200)).length, 80);
     for (const bos of ['', '   ', null, undefined, 42, { label: 'a' }]) {
-      assert.equal(anahtarEtiketi(bos), 'Claude');
+      assert.equal(anahtarEtiketi(bos), OTOMATIK_ETIKET);
     }
+  });
+});
+
+// 14 Aralık 2026: etiket sabit "Claude" yerine bağlanan istemciden geliyor.
+describe('istemciAdi — bağlanan uygulamanın görünen adı', () => {
+  for (const [girdi, beklenen] of [
+    [{ clientInfoName: 'openai-mcp' }, 'ChatGPT'],
+    [{ clientInfoName: 'ChatGPT' }, 'ChatGPT'],
+    [{ clientInfoName: 'claude-ai' }, 'Claude'],
+    [{ clientInfoName: 'claude-code' }, 'Claude'],
+    [{ clientInfoName: 'Cursor' }, 'Cursor'],
+    [{ clientInfoName: 'Visual Studio Code' }, 'VS Code'],
+    [{ clientInfoName: '', userAgent: 'openai-mcp/1.0.0' }, 'ChatGPT'],
+    [{ clientInfoName: 'benim-araci' }, 'benim-araci'],
+    [{ clientInfoName: 'x'.repeat(100) }, 'x'.repeat(40)],
+    [{ clientInfoName: '', userAgent: 'Mozilla/5.0' }, null],
+    [{}, null],
+    [undefined, null],
+  ]) {
+    test(`${JSON.stringify(girdi)} → ${beklenen}`, () => {
+      assert.equal(istemciAdi(girdi), beklenen);
+    });
+  }
+
+  test('clientInfo adı User-Agent\'tan önce gelir', () => {
+    assert.equal(istemciAdi({ clientInfoName: 'claude-ai', userAgent: 'openai-mcp' }), 'Claude');
+  });
+});
+
+describe('initializeIstemciAdi — yalnızca initialize iletisinden', () => {
+  const init = (ad) => ({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { clientInfo: { name: ad } } });
+  test('tek ileti', () => assert.equal(initializeIstemciAdi(init('openai-mcp')), 'openai-mcp'));
+  test('toplu dizi', () => assert.equal(
+    initializeIstemciAdi([{ method: 'ping' }, init('claude-ai')]), 'claude-ai'));
+  for (const [ad, govde] of [
+    ['initialize değil', { method: 'tools/list', params: { clientInfo: { name: 'x' } } }],
+    ['clientInfo yok', { method: 'initialize', params: {} }],
+    ['ad metin değil', init(42)],
+    ['gövde yok', undefined],
+    ['boş dizi', []],
+  ]) {
+    test(`null: ${ad}`, () => assert.equal(initializeIstemciAdi(govde), null));
+  }
+});
+
+// Kullanıcının yazdığı etiket hiçbir dalda ezilmemeli; koşul sorgunun içinde.
+describe('etiketiIstemcidenDoldur — yalnızca otomatik etiket değişir', () => {
+  const govde = cagriGovdeleri(oku('lib/mcpTokenStore.js'), 'updateMany')
+    .find((g) => g.includes('label'));
+  test('güncelleme etiket koşulunu taşıyor', () => {
+    assert.ok(govde, 'etiket güncellemesi bulunamadı');
+    assert.match(govde, /label:\s*\{\s*in:\s*izinli\s*\}/);
+  });
+  test('eski varsayılan yalnızca farklı istemciyle değişir', () => {
+    assert.equal(ESKI_VARSAYILAN_ETIKET, 'Claude');
+    const kaynak = oku('lib/mcpTokenStore.js');
+    assert.match(kaynak, /ad === ESKI_VARSAYILAN_ETIKET\s*\?\s*\[OTOMATIK_ETIKET\]/);
   });
 });
 
@@ -197,7 +258,10 @@ describe('kimlik kapısı — veritabanı anahtarı güvenli okunuyor', () => {
 
   test('toplu iptal yalnızca etkin anahtarlara ve o kişiye dokunuyor', () => {
     const depo = oku('lib/mcpTokenStore.js');
-    const iptal = cagriGovdeleri(depo, 'prisma.mcpToken.updateMany')[0] || '';
+    // Dosyada birden fazla updateMany var (etiket doldurma da); iptal olanı
+    // `revokedAt: new Date` yazandır.
+    const iptal = cagriGovdeleri(depo, 'prisma.mcpToken.updateMany')
+      .find((g) => /data:\s*\{\s*revokedAt:\s*new Date/.test(g)) || '';
     assert.match(iptal, /userId[,\s]/, 'iptal kişiyle sınırlı değil');
     assert.match(iptal, /revokedAt:\s*null/, 'iptal edilmiş anahtarların tarihi yeniden yazılıyor');
   });

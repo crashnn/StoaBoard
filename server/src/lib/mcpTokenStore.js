@@ -5,7 +5,34 @@
 // `mcpToken.js`in "bağımlılıksız, veritabanı istemeyen" sözünü korumak için.
 
 import { prisma } from '../db.js';
-import { hashToken, kayittanKullanici, MIN_TOKEN_LENGTH } from './mcpToken.js';
+import {
+  hashToken,
+  kayittanKullanici,
+  MIN_TOKEN_LENGTH,
+  OTOMATIK_ETIKET,
+  ESKI_VARSAYILAN_ETIKET,
+} from './mcpToken.js';
+
+/**
+ * Anahtarın etiketi kullanıcı tarafından verilmemişse bağlanan istemcinin
+ * adıyla doldurur (ör. "ChatGPT"). İsteği bekletmez, yazılamaması kimliği
+ * bozmaz.
+ *
+ * Koşul sorgunun içinde: etiket yalnızca boşsa, ya da eski varsayılan
+ * "Claude" ise ve gelen istemci Claude DEĞİLSE değişir. Kullanıcının yazdığı
+ * herhangi bir ad hiçbir dalda ezilmez. Sorgu `userId` değil `id` ile
+ * daraltılıyor: anahtar kimliği zaten doğrulanmış anahtardan geliyor.
+ */
+export function etiketiIstemcidenDoldur(tokenId, ad) {
+  if (!tokenId || typeof ad !== 'string' || !ad) return;
+  const izinli = ad === ESKI_VARSAYILAN_ETIKET
+    ? [OTOMATIK_ETIKET]
+    : [OTOMATIK_ETIKET, ESKI_VARSAYILAN_ETIKET];
+  prisma.mcpToken.updateMany({
+    where: { id: tokenId, revokedAt: null, label: { in: izinli } },
+    data: { label: ad.slice(0, 80) },
+  }).catch((err) => console.warn('[mcp] etiket yazılamadı:', err.message));
+}
 
 /** Son kullanım yazımı en fazla bu aralıkla — her MCP isteğinde bir UPDATE olmasın. */
 const SON_KULLANIM_ARALIGI_MS = 5 * 60 * 1000;
